@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#071528">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>积木小队 · 单人防守</title>
+<link rel="icon" href="brick.svg" type="image/svg+xml">
+<link rel="manifest" href="app.webmanifest">
+<link rel="preload" as="image" href="squad.webp">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;touch-action:none;overscroll-behavior:none;background:#040c19;color:#f4f9ff;font-family:system-ui,"Microsoft YaHei",sans-serif;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+body{position:fixed;inset:0;background:radial-gradient(ellipse at center,#133152 0%,#060e1a 85%)}
+#field{position:absolute;top:env(safe-area-inset-top);left:env(safe-area-inset-left);bottom:env(safe-area-inset-bottom);right:env(safe-area-inset-right);display:grid;place-items:center}
+canvas{display:block;outline:none;touch-action:none;object-fit:fill;width:100%;height:100%;position:absolute}
+#splash{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(ellipse at 72% 48%,#19436a,#0a1f38 45%,#061121 100%);isolation:isolate;overflow:hidden}
+#splash:before{content:"";z-index:-1;position:absolute;inset:-20%;background:radial-gradient(circle,#8ae6ff23 0 2px,transparent 3px) 0 0/26px 26px;transform:skew(-12deg);mask-image:linear-gradient(90deg,#0001 22%,#000 95%)}
+#splash:after{content:"";position:absolute;z-index:-1;inset:-5% 13% -5% 60%;background:linear-gradient(#ffc954,#f78832);transform:skew(-14deg);box-shadow:12px 0 #0d233d,16px 0 #ffc64c,45px 0 #ffbf4017}
+#scene{width:min(96vw,168vh);height:min(54vw,94.5vh);position:relative;display:flex;align-items:center;padding-left:6%}
+#art{position:absolute;bottom:0;right:-4%;width:65%;filter:drop-shadow(0 18px 18px #030a1996);mask-image:linear-gradient(#000 80%,transparent 100%);pointer-events:none}
+main{width:39%;position:relative;z-index:2}
+.brand{display:flex;gap:.75em;align-items:center;color:#80e8ff;font:800 clamp(11px,1.33vw,19px) system-ui;letter-spacing:.24em}
+.brand img{width:2.5em}
+h1{font-size:clamp(32px,min(6.8vw,12vh),116px);letter-spacing:-.045em;line-height:1.2;margin:.12em 0 .21em;font-weight:950;white-space:nowrap}
+b{color:#ffcb60}
+p{color:#c0d2e6;font-size:clamp(12px,min(1.6vw,3vh),22px);font-weight:500;margin:0;line-height:1.6}
+.progress{margin:10% 0 0;max-width:440px}
+.line{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:clamp(12px,1.4vw,17px);font-weight:650}
+#pct{font:800 1.05em ui-monospace,monospace;color:#ffcb60}
+#rail{margin:12px 0 0;height:9px;transform:skew(-16deg);background:#243d56;overflow:hidden}
+#run{width:2%;height:100%;background:repeating-linear-gradient(90deg,#ffcb60 0 16px,#ecac3f 16px 19px);transition:width .25s}
+button{font:800 16px system-ui;background:#ffcb60;color:#08162a;min-height:44px;border:0;border-radius:5px;padding:.65em 1.6em;cursor:pointer}
+button:active{transform:scale(.97)}
+#land{display:none;margin:20px auto 0;align-items:center;gap:.75em;text-align:left}
+#land svg{width:49px;flex:none}
+#land strong{font-size:20px;display:block}
+#land p{font-size:13px}
+#retry{margin:18px 0}
+#expand{display:none;position:fixed;right:max(env(safe-area-inset-right),5px);top:50%;transform:translateY(-50%);color:#cddeec;padding:0;width:44px;background:#1222389e;border:1px solid #24384b}
+#expand svg{vertical-align:middle}
+#toast{position:absolute;z-index:9;bottom:max(22px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);padding:12px 21px;max-width:90vw;width:max-content;color:#fff;background:#132940f5;border:1px solid #5891ab;border-radius:8px;font-size:14px;text-align:center;pointer-events:none}
+#splash[hidden],[hidden]{display:none!important}
+.error #pct,.error #rail{display:none}
+.error #state{color:#ffcb60;line-height:1.6}
+@media(orientation:portrait) {
+#splash:after{inset:2% 24% 2% 38%;mask-image:linear-gradient(transparent,#000 20%,#000 36%,transparent 56%)}
+#splash{background:radial-gradient(ellipse at 60% 32%,#235586,#091d33 53%,#061121 100%)}
+#scene{flex-direction:column;justify-content:center;width:100%;height:100%;padding:0}
+#art{position:relative;bottom:auto;right:auto;width:min(98vw,62vh);margin-top:-4vh;margin-bottom:-2vh}
+main{width:min(84vw,416px);text-align:center}
+h1{font-size:min(14vw,7.2vh);letter-spacing:-.028em}
+.brand{justify-content:center;font-size:12px}
+#sub{display:none}
+.progress{margin:6% auto 0;width:min(76vw,324px)}
+#land{display:flex;justify-content:center}
+.error #land{display:none}
+}
+@media (prefers-reduced-motion: reduce){#run{transition:none}}
+</style>
+</head>
+<body>
+<div id="field"><canvas id="canvas" tabindex="0" aria-label="积木小队游戏画面" width="1280" height="720"></canvas></div>
+<button id="expand" aria-label="切换全屏"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></svg></button>
+<div id="splash">
+ <div id="scene">
+ <img id="art" src="squad.webp" alt="" fetchpriority="high">
+ <main>
+  <div class="brand"><img src="brick.svg" alt="">BRICK SQUAD</div>
+  <h1>积木<b>小队</b></h1>
+  <p id="sub">单人防守　/　两张地图　·　四名英雄</p>
+  <div class="progress" role="status"><div class="line"><span id="state">正在准备游戏</span><span id="pct">0%</span></div><div id="rail"><div id="run"></div></div></div>
+  <div id="land"><svg viewBox="0 0 64 64" stroke="#ffcb5d" fill="none" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><rect x="11" y="22" width="42" height="25" rx="5" transform="rotate(-32 32 32)"/><path d="M10 20Q16 6 33 6l-6-4m6 4-5 6M54 44Q48 58 31 58l6 4m-6-4 5-6"/></svg><div><strong>请横屏游玩</strong><p>关闭方向锁定，再旋转手机</p></div></div>
+  <button id="retry" hidden onclick="location.reload()">重新加载</button>
+  <noscript>请开启 JavaScript 后重新打开游戏。</noscript>
+ </main>
+ </div>
+</div>
+<div id="toast" role="status" hidden></div>
+<script src="index.js"></script>
+<script>
+const GODOT_CONFIG = {"args": ["--audio-driver", "Dummy"], "canvasResizePolicy": 0, "executable": "index", "focusCanvas": true, "gdextensionLibs": [], "fileSizes": {"index.wasm": 35376909, "index.pck": 7109072}};
+'use strict';
+const $=id=>document.getElementById(id);
+const canvas=$("canvas"), field=$('field'), splash=$('splash'), expand=$('expand');
+const mobile=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0;
+let ready=false, failed=false, toastTimer, pct=0;
+const small=new URLSearchParams(location.search).get('lite')==='1';
+const base=small?864:mobile?1152:Math.min(1600,Math.max(1280,Math.floor(innerWidth/16)*16));
+canvas.width=base;
+canvas.height=base*9/16;
+function fit(){
+ const w=field.clientWidth,h=field.clientHeight;
+ const width=Math.min(w,h*16/9);
+ const tall=mobile&&w<h;
+ window.brickHidden=document.hidden||tall;
+ canvas.style.setProperty('width',width+'px','important');
+ canvas.style.setProperty('height',width*9/16+'px','important');
+ splash.hidden=ready&&!tall&&!failed;
+ expand.style.display=(!failed&&ready&&!tall&&w-width>108)?'block':'none';
+}
+function msg(text){
+ $('toast').textContent=text;$('toast').hidden=false;
+ clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,3600);
+}
+window.brickFullscreen=async function(){
+ const root=document.documentElement;
+ try{
+  if(document.fullscreenElement||document.webkitFullscreenElement){
+   await (document.exitFullscreen||document.webkitExitFullscreen).call(document);
+  }else{
+   const request=root.requestFullscreen||root.webkitRequestFullscreen;
+   if(!request)throw new Error("no fullscreen");
+   await request.call(root);
+   if(mobile&&screen.orientation?.lock)await screen.orientation.lock("landscape").catch(()=>{});
+  }
+ }catch(e){msg(mobile?'可横屏继续游玩。若使用 Safari，可从分享菜单添加到主屏幕。':'浏览器未允许全屏，可按 F11 切换。')}
+ fit();canvas.focus({preventScroll:true});
+};
+expand.onclick=window.brickFullscreen;
+['resize','orientationchange','pageshow'].forEach(k=>window.addEventListener(k,fit));
+['fullscreenchange','webkitfullscreenchange','visibilitychange'].forEach(k=>document.addEventListener(k,fit));
+window.visualViewport?.addEventListener('resize',fit);
+new ResizeObserver(fit).observe(field);
+fit();
+function fail(message){
+ failed=true;
+ splash.classList.add('error');
+ $('state').textContent=message;
+ $('retry').hidden=false;
+ fit();
+}
+function progress(n,text){
+ pct=Math.max(pct,n);
+ $('run').style.width=pct+'%';
+ $('pct').textContent=pct+'%';
+ $('state').textContent=text;
+}
+window.brickReady=function(){
+ progress(100,'准备就绪');
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{
+  ready=true;fit();canvas.focus({preventScroll:true});
+ }));
+};
+canvas.addEventListener('webglcontextlost',()=>fail('图形连接中断，请重新加载游戏。'));
+canvas.addEventListener('contextmenu',event=>event.preventDefault());
+document.addEventListener('gesturestart',e=>e.preventDefault(),{passive:false});
+const ignoreKeys=[' ','ArrowDown','ArrowUp','ArrowLeft','ArrowRight','Tab'];
+window.addEventListener('keydown',e=>{if(ignoreKeys.includes(e.key)&&!e.altKey&&!e.ctrlKey&&!e.metaKey)e.preventDefault()});
+// Use unprivileged Web Audio buffer playback on both LAN HTTP and HTTPS.
+let context=null, audioData=null, audioTask=null;
+const soundFiles=Promise.all([fetch('sounds.wav').then(r=>r.arrayBuffer()),fetch('sounds.json').then(r=>r.json())]).catch(()=>null);
+const unlock=()=>{
+ if(!(window.AudioContext||window.webkitAudioContext))return;
+ if(!context)context=new (window.AudioContext||window.webkitAudioContext)();
+ if(context.state!=='running')context.resume().catch(()=>{});
+ if(!audioTask)audioTask=soundFiles.then(async pair=>{
+  if(!pair)return;
+  audioData={clip:await context.decodeAudioData(pair[0]),index:pair[1]};
+ }).catch(()=>{});
+};
+for(const ev of ['pointerdown','touchend','keydown'])window.addEventListener(ev,unlock,{passive:true,capture:true});
+const playing=[];
+window.brickSound=(key,rate,level)=>{
+ if(!context||!level||document.hidden)return;
+ const play=()=>{
+  if(!audioData||!audioData.index[key]||document.hidden)return;
+  const [start,length]=audioData.index[key];
+  const source=context.createBufferSource();
+  source.buffer=audioData.clip;
+  source.playbackRate.value=rate;
+  const volume=context.createGain();
+  volume.gain.value=level;
+  source.connect(volume).connect(context.destination);
+  if(playing.length>13)playing.shift().stop();
+  playing.push(source);
+  source.onended=()=>{source.disconnect();volume.disconnect();const idx=playing.indexOf(source);if(idx!==-1)playing.splice(idx,1)};
+  source.start(0,start/24000,length/24000);
+ };
+ if(audioData)play();else if(audioTask)audioTask.then(play);
+};
+
+async function play(){
+ if(location.protocol==='file:'){fail('请使用 BrickLAN 启动器，或从网页服务器打开游戏。');return}
+ try{
+  const missing=[];
+  if(!Engine.isWebGLAvailable(2))missing.push('WebGL 2');
+  if(!Engine.isFetchAvailable())missing.push('Fetch');
+  if(!window.WebAssembly)missing.push('WebAssembly');
+  if(missing.length){fail('当前浏览器缺少 '+missing.join('、')+'，请更换支持 WebGL 2 的浏览器。');return}
+  const game=new Engine({...GODOT_CONFIG,canvas});
+  await game.startGame({onProgress:(bytes,total)=>{
+    if(ready||failed)return;
+    const percent=total>0?Math.max(1,Math.min(93,Math.round(bytes*93/total))):4;
+    progress(percent,percent>=93?'正在搭建街区':'正在载入游戏');
+  }});
+  if(!ready)progress(97,'正在准备英雄');
+  fit();
+ }catch(e){console.error(e);fail('资源加载失败。请检查网络连接，再重新加载。')}
+}
+play();
+</script>
+</body>
+</html>
